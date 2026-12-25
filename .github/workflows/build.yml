@@ -17,6 +17,12 @@ on:
                 default: true
                 type: boolean
 
+            build_dev:
+                description: "Build Android Dev (com.example.piliplus.dev)"
+                required: false
+                default: true
+                type: boolean
+
             build_ios:
                 description: "Build iOS"
                 required: false
@@ -82,6 +88,9 @@ jobs:
               shell: pwsh
               run: lib/scripts/patch.ps1 android
 
+            - name: Run Unit Tests
+              run: flutter test --no-pub test/pages/dynamics/up_list_test.dart test/utils/cdn_url_test.dart
+
             - name: Write key
               if: github.event_name == 'workflow_dispatch'
               run: |
@@ -100,7 +109,12 @@ jobs:
 
             - name: Flutter Build Release Apk
               if: ${{ github.event_name == 'workflow_dispatch' }}
-              run: flutter build apk --release --split-per-abi --dart-define-from-file=pili_release.json --no-pub
+              run: |
+                  DEV_ARG=""
+                  if [ "${{ github.event.inputs.build_dev }}" = "true" ]; then
+                    DEV_ARG="--android-project-arg dev=1"
+                  fi
+                  flutter build apk --release --split-per-abi $DEV_ARG --dart-define-from-file=pili_release.json --no-pub
 
             - name: Flutter Build Dev Apk
               if: ${{ github.event_name == 'pull_request' }}
